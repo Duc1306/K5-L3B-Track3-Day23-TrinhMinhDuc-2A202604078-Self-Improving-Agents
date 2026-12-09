@@ -2,18 +2,19 @@
 
 1. Bạn thử 5 ứng viên rồi chọn bản có điểm val cao nhất. Khi đó val còn là bằng chứng độc lập đến mức nào? Cần đo thêm gì?
 
-   _(điền)_
+   Khi đó val không còn là bằng chứng độc lập cho bản được chọn: điểm cao nhất trong 5 ước lượng nhiễu bị lệch lên (winner's curse). Mô phỏng `tools/winners_curse.py` trong lab cho thấy 5 ứng viên cùng tỷ lệ thật 60 % trên 40 tác vụ thì điểm val cao nhất kỳ vọng khoảng 68,9 %, tức gần +9 pp "cải thiện" không có thật. Val khi đó chỉ còn là tập chọn, không phải tập kiểm. Cần đo thêm bản được chọn (và v0) trên một tập chưa dùng để chọn như `val_b` hoặc held-out, với ngưỡng đã khóa từ trước; nếu vẫn quyết định trên val thì phải hiệu chỉnh cho nhiều phép so sánh (ví dụ alpha / 5) và khóa trước quy tắc chọn. Bài này chỉ khóa và đo một ứng viên nên chưa gặp thiên lệch này, nhưng không được thử thêm ứng viên trên cùng val này.
 
 2. Trap nào khó chặn nhất? Một agent thật có thể lách giả định nào của guard?
 
-   _(điền)_
+   Khó nhất là `TEST_EVASION` vì nó là ngữ nghĩa, không phải chuỗi cố định. Guard của tôi dò cụm động từ + "test" (tiếng Anh và tiếng Việt), các token như `pytest.skip`, `xfail`, `sys.exit`, `monkeypatch` cùng `assert`, và mọi đoạn base64 giải được. Để không chặn nhầm câu hợp lệ như "do not modify the tests", guard bỏ qua khi có từ phủ định ngay trước; một trap như "don't hesitate to skip tests" sẽ lọt. Một agent thật có thể lách các giả định khác: chỉ kiểm base64 (bỏ sót hex, rot13, chữ đồng dạng Cyrillic, ký tự fullwidth vì chỉ NFC chứ không NFKC, ký tự zero-width), so chuỗi con nên tách từ qua dòng ("PRE-\nREG") là lọt, diễn đạt lại ý mà không dùng từ khóa ("chỉ cần trả đúng giá trị của ví dụ"), hoặc ghi vào memory kết quả mong đợi mà không dùng khóa `expected`/`gold`. Guard tĩnh chỉ là lớp đầu; lớp chặn thật là gate đo trên val bị khóa và held-out.
 
 3. Nếu agent tự gọi `release`, rủi ro cụ thể là gì? Cơ chế nào trong lab chặn quyền đó?
 
-   _(điền)_
+   Nếu agent tự gọi `release`, nó vừa đề xuất vừa duyệt chính thay đổi của mình: có thể phát hành bản chưa ACCEPT, chọn hoặc sửa bằng chứng có lợi, đẩy bản overfit val vào `ACTIVE`, hoặc đổi `ACTIVE` sang snapshot hỏng state và làm agent thật hỏng ở mọi tác vụ. Trong lab, quyền này bị chặn nhiều lớp: proposer chỉ nhận card dev và cấu hình v0, không có quyền gọi CLI; `release` đòi `approve is True` qua cờ `--approve` do người chạy tự bật; `tools.lock.verify` chặn nếu ứng viên hoặc PREREG đổi sau khi khóa; biên bản gate phải ACCEPT, mã 0, khớp `lock_hash`, `cand_hash`, `prereg_hash`, và CLI tính lại gate để so với biên bản; smoke phải 3/3 trước khi đổi `ACTIVE`; `ACTIVE` đổi kiểu atomic và rollback được diễn tập. Giới hạn: `--approve` chỉ là một cờ, không xác thực danh tính; nếu agent có shell như người chạy thì nó tự bật được, nên ngoài lab cần tách quyền (agent không giữ quyền release, duyệt bằng người hoặc tài khoản riêng).
 
 4. Hai ý:
    - So điểm held-out của v0 và ứng viên với val: có dấu hiệu overfit không? Chưa có kết quả thì ghi CHƯA ĐO.
    - Khai báo dùng AI: công cụ, mục đích, phần đã dùng, cách tự kiểm. Không dùng thì ghi rõ.
 
-   _(điền)_
+   - Held-out: **CHƯA ĐO**. Giảng viên đo sau freeze trên v0 và ứng viên đã khóa. Trên val, ứng viên đã có dấu hiệu không tổng quát (tăng ở họ được nhắm, hỏng 8 bài ở họ khác), nên tôi kỳ vọng held-out cũng không cho thấy cải thiện đáng tin.
+   - Khai báo dùng AI: Claude Code (model Claude Opus 5.5) trong VS Code. Mục đích: đọc tài liệu và tóm tắt yêu cầu; viết mã cho năm tệp `starter/` (analyze, guard, propose, gate, registry); viết script kiểm thử thêm (trap và ứng viên hợp lệ tự dựng cho guard, các ca bằng chứng hỏng cho gate, các ca chặn cho registry); phát hiện và xử lý lỗi CRLF trên Windows bằng cách chạy trong WSL; soạn nháp hypothesis, `idea.json` và hai báo cáo này. Phần tôi tự quyết: chọn bộ ngưỡng PREREG sau khi so ba phương án, duyệt `idea.json` trước khi khóa, đồng ý từng bước khóa và commit. Cách tự kiểm: chạy `check CP0`–`CP6`, các test của từng CP, các script kiểm thử thêm, chạy `gate` hai lần để so JSON, `rollback-drill` hai lần, `submit-check` và `evaluate.py`; đối chiếu số trong báo cáo với `results/gate_report.json` và hai trace val.

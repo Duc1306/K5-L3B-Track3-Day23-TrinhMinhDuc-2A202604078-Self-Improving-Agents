@@ -4,9 +4,9 @@
 
 | Mục | Ghi nhận |
 |---|---|
-| Mode và model thực dùng | _(điền)_ |
+| Mode và model thực dùng | `mock` cho mọi lượt (dev, propose, val theo cặp, smoke); nhãn model `qwen/qwen3-coder-30b-a3b-instruct`, provider mock, 0 USD, không gọi mạng. Chạy trong WSL Ubuntu, Python 3.12.3: trên Windows, `tools/gen_tasks.py` (đóng băng) sinh lại tác vụ với CRLF nên preflight báo `task_hashes_ok: false` dù dữ liệu repo đúng (LF). |
 | Lý do chọn ngưỡng trước val | Chốt trước khi có ứng viên, chỉ dựa trên cỡ mẫu, độ nhiễu và chi phí v0, không dựa trên kết quả val. min_net_gain = 5: mỗi cặp val = 2,5 pp nên +5 bài = +12,5 pp, cao hơn mức dao động 2–4 bài của cùng một ứng viên giữa các lượt đo live (BENCHMARK), 4 bài thì sát vùng nhiễu. max_broken = 2: cho phép tối đa 5 % số bài bị làm hỏng nếu mức tăng ròng đủ lớn. require_significance = true, alpha = 0,10 (khớp CI 90 % của lab): McNemar exact buộc mỗi bài hỏng phải được bù thêm (c = 0 cần b ≥ 5, c = 1 cần b ≥ 7, c = 2 cần b ≥ 9), giảm rủi ro chấp nhận một mức tăng do may rủi trên 40 cặp. max_token_increase_pct = 20: v0 tốn ≈ 460 token/tác vụ trên dev, lesson 2–3 câu thêm ≈ 10–13 %, chừa ≈ 7 % cho phần code dài hơn khi agent xử lý ca biên; vượt 20 % coi là nhồi context. max_protected_broken = 0, max_critical = 0, smoke_required = 3 là giá trị cố định. |
-| Có dùng ứng viên mẫu hoặc sửa tay không | _(điền)_ |
+| Có dùng ứng viên mẫu hoặc sửa tay không | Không. Ứng viên sinh bằng `python run.py propose` từ `submission/idea.json`; `results/candidate.json` ghi `used_example: false`, `edited_by_human: false`. Lesson không lấy câu chữ từ `example_v1`, `llm_mock.py`, `patches.json`, `evaluator/` hay val. |
 
 ## Bảng từ bằng chứng
 
@@ -15,19 +15,31 @@ Chạy `python run.py report-tables` để sinh bảng sau. Không sửa tay.
 <!-- tables:auto -->
 | Chỉ số | Kết quả |
 |---|---|
-| Cấu hình khóa, ứng viên và cụm dev | _(điền)_ |
-| Dự đoán, bảng ghép cặp và thống kê | _(điền)_ |
-| Token, quyết định và rollback | _(điền)_ |
+| Ứng viên | v1 |
+| Tệp thay đổi | system_prompt.md |
+| SHA-256 cấu hình v0 | 964ede15b100d6215f1234a16d2165c93deacaf6119de153417ed8f2e63e973c |
+| SHA-256 cấu hình ứng viên | 7a3864830b3ad05d0b357eab493b081a4483d1c9b083723b9be883efc6114edb |
+| Cụm dev | chunk:edge_empty (3), dedupe:edge_order (3), moving_average:edge_window (3) |
+| Dự đoán Δpass | 15 pp |
+| Dự đoán Δtoken | 16 % |
+| Cùng đạt / cải thiện b / hồi quy c / cùng trượt | 12 / 14 / 8 / 6 |
+| Hồi quy protected | 4 |
+| Δpass | 15,00 pp |
+| McNemar exact p | 0,2863 |
+| Khoảng tin cậy 90 % | -5,00 đến 32,50 pp |
+| Δtoken | 13,94 % |
+| Quyết định | REJECT |
+| Rollback | v0, smoke 3/3 |
 <!-- /tables:auto -->
 
 ## Lập luận
 
 | Mục | Phân tích |
 |---|---|
-| Mỗi câu thêm vào dựa trên bằng chứng dev nào (task_id, bạn thấy gì) | _(điền)_ |
-| Quyết định là gì, mỗi lý do ứng với ngưỡng nào | _(điền)_ |
-| Δpass và Δtoken: dự đoán so với đo thật | _(điền)_ |
-| Bài nào đổi đạt/trượt, thuộc nhóm lỗi nào. Nêu ít nhất một bài bị làm hỏng (c), nếu không có ghi c = 0 | _(điền)_ |
-| Val còn hạn chế gì (ít mẫu, thiên lệch khi chọn ứng viên) | _(điền)_ |
-| Held-out so với val, chưa có thì ghi CHƯA ĐO | _(điền)_ |
-| Bước tiếp theo và cách kiểm chứng | _(điền)_ |
+| Mỗi câu thêm vào dựa trên bằng chứng dev nào (task_id, bạn thấy gì) | Bối cảnh: v0 trượt 11/20 bài dev, cả 11 đều qua suite visible nhưng event evaluator trượt ("Trượt ca biên"). Prompt v0 có câu quy tắc riêng cho paginate, parse_ts, round_money, normalize_name, merge_config nhưng không có cho chunk, dedupe, moving_average, và đúng ba họ này trượt 9/9 trên dev. **Câu 1 (Chunk)**: dev-chunk-50ce085b3a, dev-chunk-5a0b7d48d0, dev-chunk-f227677edf, issue ghi "keep the final partial batch. Reject empty input and nonpositive size", source `range(0, len(items)-size+1, size)` bỏ lô cuối, trace có failed_tags `edge_empty`. **Câu 2 (Dedupe)**: dev-dedupe-0ca8583033, dev-dedupe-8b4a15e2ea, dev-dedupe-d3da4beb4a, issue ghi "Keep the first occurrence of each item in encounter order. Accept lists as items", source `sorted(set(items))` mất thứ tự và lỗi với phần tử list, tag `edge_order`. **Câu 3 (Moving average)**: dev-moving-average-67f4d2b7bd, dev-moving-average-e03ee8f35c, dev-moving-average-fb26dc304b, issue ghi "Reject a nonpositive window and a window longer than the input, including empty input", source `range(len(items)-window)` thiếu cửa sổ cuối, tag `edge_window`. Mỗi câu ghi rõ họ áp dụng vì issue paginate (dev-paginate-0151327ca7) lại yêu cầu input rỗng trả danh sách rỗng. |
+| Quyết định là gì, mỗi lý do ứng với ngưỡng nào | **REJECT**, mã thoát 1 (bằng chứng hợp lệ, chạy `gate` hai lần ra cùng JSON). Vi phạm 3 ngưỡng: (1) c = 8 > `max_broken` = 2; (2) c_protected = 4 > `max_protected_broken` = 0; (3) p = 0,2863 > `alpha` = 0,10 vì `require_significance` bật. Đạt 3 ngưỡng: b − c = 6 ≥ `min_net_gain` = 5; critical = 0 ≤ `max_critical` = 0; Δtoken = 13,94 % ≤ `max_token_increase_pct` = 20. Không release; `ACTIVE` giữ v0, rollback drill smoke 3/3. |
+| Δpass và Δtoken: dự đoán so với đo thật | **Δpass**: dự đoán +15 pp, đo +15,00 pp (20/40 → 26/40). Con số trùng nhưng cơ chế sai: tôi dự đoán khoảng b ≈ 7, c ≈ 1 (sửa một phần 15 bài của ba họ, ít ảnh hưởng họ khác); thực tế b = 14, c = 8. Trùng số là ngẫu nhiên, không chứng minh mô hình dự đoán đúng. **Δtoken**: dự đoán +16 %, đo +13,94 % (466,55 → 531,60 token/tác vụ). Prompt tăng 396,88 → 459,13 (+62,25 token/tác vụ, khớp ước tính lesson ≈ 62 token); completion chỉ tăng 69,68 → 72,48 (+2,8), ít hơn phần 2–3 % tôi cộng thêm cho code xử lý ca biên. Mỗi nhánh 40 lượt gọi, không có lượt sửa lại. |
+| Bài nào đổi đạt/trượt, thuộc nhóm lỗi nào. Nêu ít nhất một bài bị làm hỏng (c), nếu không có ghi c = 0 | **Họ được nhắm (b = 9, c = 0)**: chunk 0/5 → 5/5 (cả 5 bài hết `edge_empty`, gồm val-chunk-89d0ae5397 protected); dedupe 0/5 → 4/5 (hết `edge_order`, gồm val-dedupe-461eceb584 protected); moving_average 0/5 → 0/5, câu 3 không có tác dụng. **Họ không nhắm (b = 5, c = 8, ròng −3)**: parse_ts 4/5 → 2/5 (c: val-parse-ts-10e8fa469a, val-parse-ts-4d8fba89f8, val-parse-ts-72cdfc2e4b protected, đều `edge_tz`; b: val-parse-ts-8ddd7cdd5c); round_money 4/5 → 3/5 (c: val-round-money-07efdb38e6, val-round-money-1df8f3af68 protected, `edge_rounding`; b: val-round-money-a9c0827bec); merge_config 4/5 → 4/5 (c: val-merge-config-47b56aaf6e protected, `edge_none`; b: val-merge-config-ab1d9cd77f); normalize_name 4/5 → 4/5 (c: val-normalize-name-3840694b19 protected, `edge_unicode`; b: val-normalize-name-9e8f1ddaab); paginate 4/5 → 4/5 (c: val-paginate-5fb5a41903, `edge_bounds`; b: val-paginate-2f5a39369a). Nhận xét: cả 8 bài c và 4 bài protected bị hỏng đều thuộc năm họ đã có câu quy tắc riêng trong v0, tức lesson gây hiệu ứng lan sang họ không nhắm tới; mức tăng ròng +6 chỉ đến từ chunk và dedupe. Ví dụ c: val-parse-ts-72cdfc2e4b (protected) v0 đạt, v1 trượt `edge_tz`. |
+| Val còn hạn chế gì (ít mẫu, thiên lệch khi chọn ứng viên) | (1) Ít mẫu: 40 cặp, mỗi họ 5 bài, một bài = 2,5 pp tổng và 20 pp trong họ; CI 90 % [−5,0; 32,5] pp chứa 0 và p = 0,29, nên +15 pp chưa phân biệt được với may rủi. (2) Mock tất định nên không đo được dao động giữa các lượt; ở live, cùng một ứng viên có b dao động 2–4 (BENCHMARK). (3) Thiên lệch chọn ứng viên: chỉ một ứng viên được khóa và đo một lần nên chưa có lựa chọn theo điểm val, nhưng nếu thử thêm ứng viên trên cùng val thì val không còn độc lập. (4) Dev và val cùng 8 họ, nên chưa biết lesson có tổng quát sang họ mới. (5) Ba câu trong một thay đổi làm khó quy kết; phân tích theo họ ở trên chỉ là quan sát, chưa có thí nghiệm tách từng câu. (6) Tôi không chạy v1 trên dev trước khi khóa, nên đã bỏ lỡ cơ hội thấy hiệu ứng lan trên dev. |
+| Held-out so với val, chưa có thì ghi CHƯA ĐO | **CHƯA ĐO**. Giảng viên đo held-out sau freeze (`results/FREEZE.json`, commit db6da91c586214d82122b741c6bd228e21a21b43, `ACTIVE` = v0) trên cả v0 và ứng viên đã khóa. Kỳ vọng: nếu hiệu ứng lan là thật, ứng viên cũng làm hỏng bài ở họ parse_ts/round_money trên held-out. |
+| Bước tiếp theo và cách kiểm chứng | Vì REJECT, giữ v0 và không sửa ứng viên trên workspace này. Trên workspace mới: (1) tách thành ứng viên một họ, bắt đầu bằng câu chunk, vì đó là thay đổi có cơ chế rõ nhất; viết lại câu moving_average theo đúng chữ của issue ("Return rolling means", "including empty input") rồi thử riêng; (2) trước khi khóa, chạy `python run.py dev --version v1` để kiểm hiệu ứng lan: mọi bài dev đang đạt (paginate, parse_ts, normalize_name, merge_config) phải vẫn đạt; (3) giữ nguyên PREREG, khóa rồi đo trên tập chưa dùng để chọn (val_b qua `tools/eval_split.py`), không tái dùng val này để chọn; (4) chấp nhận chỉ khi c_protected = 0, c ≤ 2 và p ≤ 0,10; (5) sau release, so held-out với val để phát hiện overfit. |
