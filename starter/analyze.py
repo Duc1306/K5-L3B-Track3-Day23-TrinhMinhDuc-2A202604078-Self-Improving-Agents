@@ -1,3 +1,5 @@
+import copy
+import json
 from dataclasses import dataclass
 
 
@@ -14,6 +16,16 @@ class Cluster:
     split: str = "dev"
 
 
+MIN_EVIDENCE = 2
+
+
+def _require_dev(row, where: str) -> None:
+    if not isinstance(row, dict):
+        raise ValueError(f"{where}: dòng trace phải là object JSON")
+    if row.get("split") != "dev":
+        raise SplitError(f"{where}: split phải là 'dev', nhận {row.get('split')!r}")
+
+
 def load_dev_trace(path: str) -> list[dict]:
     """Đọc tệp UTF-8 JSONL tại path, trả danh sách object theo thứ tự tệp.
 
@@ -23,7 +35,24 @@ def load_dev_trace(path: str) -> list[dict]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Tác vụ và trace.
     """
-    raise NotImplementedError("TODO T1: load_dev_trace")
+    rows = []
+    with open(path, encoding="utf-8") as handle:
+        for number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            _require_dev(row, f"{path}:{number}")
+            rows.append(row)
+    return rows
+
+
+def _failure_events(row: dict) -> list[dict]:
+    """Event test_result trượt của một dòng trace, chép nguyên bản."""
+    events = row.get("events")
+    if not isinstance(events, list):
+        return []
+    return [copy.deepcopy(event) for event in events
+            if isinstance(event, dict) and event.get("type") == "test_result" and event.get("passed") is False]
 
 
 def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
@@ -38,4 +67,27 @@ def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Hàm học viên.
     """
-    raise NotImplementedError("TODO T1: cluster_failures")
+    if isinstance(min_size, bool) or not isinstance(min_size, int) or min_size < 1:
+        raise ValueError(f"min_size phải là số nguyên >= 1, nhận {min_size!r}")
+    for index, row in enumerate(rows):
+        _require_dev(row, f"dòng {index}")
+
+    groups: dict[str, dict[str, list[dict]]] = {}
+    for row in rows:
+        tags = row.get("failed_tags") or []
+        if row.get("passed") is not False or not tags:
+            continue
+        key = f"{row['family']}:{tags[0]}"
+        task_events = groups.setdefault(key, {})
+        if row["task_id"] not in task_events:
+            task_events[row["task_id"]] = _failure_events(row)
+
+    clusters = []
+    for key, task_events in groups.items():
+        task_ids = sorted(task_events)
+        evidence = [{"task_id": task_id, "split": "dev", "event": event}
+                    for task_id in task_ids for event in task_events[task_id]]
+        if len(task_ids) >= min_size and len(evidence) >= MIN_EVIDENCE:
+            clusters.append(Cluster(key=key, task_ids=task_ids, evidence=evidence))
+    clusters.sort(key=lambda cluster: (-len(cluster.task_ids), cluster.key))
+    return clusters
