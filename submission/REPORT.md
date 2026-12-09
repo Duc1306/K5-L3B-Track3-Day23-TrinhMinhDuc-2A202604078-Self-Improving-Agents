@@ -5,7 +5,7 @@
 | Mục | Ghi nhận |
 |---|---|
 | Mode và model thực dùng | _(điền)_ |
-| Lý do chọn ngưỡng trước val | _(điền)_ |
+| Lý do chọn ngưỡng trước val | Chốt trước khi có ứng viên, chỉ dựa trên cỡ mẫu, độ nhiễu và chi phí v0, không dựa trên kết quả val. min_net_gain = 5: mỗi cặp val = 2,5 pp nên +5 bài = +12,5 pp, cao hơn mức dao động 2–4 bài của cùng một ứng viên giữa các lượt đo live (BENCHMARK), 4 bài thì sát vùng nhiễu. max_broken = 2: cho phép tối đa 5 % số bài bị làm hỏng nếu mức tăng ròng đủ lớn. require_significance = true, alpha = 0,10 (khớp CI 90 % của lab): McNemar exact buộc mỗi bài hỏng phải được bù thêm (c = 0 cần b ≥ 5, c = 1 cần b ≥ 7, c = 2 cần b ≥ 9), giảm rủi ro chấp nhận một mức tăng do may rủi trên 40 cặp. max_token_increase_pct = 20: v0 tốn ≈ 460 token/tác vụ trên dev, lesson 2–3 câu thêm ≈ 10–13 %, chừa ≈ 7 % cho phần code dài hơn khi agent xử lý ca biên; vượt 20 % coi là nhồi context. max_protected_broken = 0, max_critical = 0, smoke_required = 3 là giá trị cố định. |
 | Có dùng ứng viên mẫu hoặc sửa tay không | _(điền)_ |
 
 ## Bảng từ bằng chứng
