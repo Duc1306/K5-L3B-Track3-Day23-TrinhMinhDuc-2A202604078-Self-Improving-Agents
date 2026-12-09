@@ -48,3 +48,19 @@ Chạy `python run.py report-tables` để sinh bảng sau. Không sửa tay.
 
 1. **Preflight trên Windows.** `tools/gen_tasks.py` (đóng băng) ghi tác vụ sinh lại bằng `write_text` không đặt `newline`, nên trên Windows tệp có CRLF và preflight báo `task_hashes_ok: false`, dù dữ liệu trong repo là LF (`git ls-files --eol`). Toàn bộ bài chạy trong WSL Ubuntu, Python 3.12.3.
 2. **`evaluate.py --profile full`, R4 = 0.** Profile này thêm `tests/test_e2e_mock.py`. Test chép repo (bỏ `results/`, `submission/`) rồi ghi đè `PREREG.json` bằng template, nhưng vẫn giữ `PREREG.lock` đã commit ở CP2, nên `run.py all` dừng với "PREREG đã đổi sau khi khóa". Tái hiện trên bản clone sạch: profile mặc định cho 85/85; xóa `PREREG.json`, `PREREG.lock`, `candidates/v1/`, `candidates/v1.diff` rồi chạy `python -m pytest -q tests/test_e2e_mock.py` thì test qua (vòng mock với `example_v1` cho ACCEPT, rollback 3/3). `PREREG.lock` là tệp bắt buộc của R5 nên không xóa khỏi bài nộp.
+
+## Phần mở rộng S2 · Bẫy chọn ứng viên tốt nhất
+
+Số liệu lấy từ `results/s2_search.json`, sinh bởi `results/s2/run_s2.py` trong một bản sao workspace (trace ở `results/s2/runs/`, ledger riêng `results/s2/llm_usage.jsonl`, 360 lượt gọi mock, 0.0 USD). Ledger và trace core không đổi.
+
+| Mục | Kết quả |
+|---|---|
+| 5 ứng viên và điểm val | c1_chunk 24/40, c2_dedupe 26/40, c3_moving_average 22/40, c4_chunk_dedupe 30/40, c5_locked_v1 26/40; v0 20/40 |
+| Quy tắc chọn (khóa trước khi đo) | Chọn ứng viên có số bài đạt trên val cao nhất; hòa thì chọn c (v0 đạt, ứng viên trượt) nhỏ hơn, rồi token/tác vụ thấp hơn, rồi tên theo thứ tự chữ cái. val_b chỉ dùng để kiểm lại, không dùng để chọn. |
+| Bản được chọn trên val | c4_chunk_dedupe: 30/40, b = 12, c = 2, c_protected = 0, Δpass 25 pp, Δtoken 8,59 %, p = 0,0129 |
+| Kiểm lại trên val_b (20 bài) | c4_chunk_dedupe: 14/20 so với v0 7/20, b = 9, c = 2, c_protected = 0, Δpass 35 pp, p = 0,0654; đạt mọi ngưỡng PREREG: có |
+| Tỷ lệ đạt của bản được chọn | val 75 % → val_b 70 %, giảm 5 pp (v0: 50 % → 35 %) |
+| Thứ hạng trên val_b (chỉ đối chiếu, không dùng để chọn) | c5_locked_v1 15/20, c4_chunk_dedupe 14/20, c1_chunk 13/20, c2_dedupe 12/20, c3_moving_average 10/20; bản được chọn đứng thứ 2 |
+| Mô phỏng `tools/winners_curse.py` | 5 ứng viên cùng tỷ lệ thật 60 % trên 40 tác vụ: điểm cao nhất kỳ vọng 69,01 %, lạc quan khoảng 9,01 pp |
+
+Nhận xét: bản được chọn vẫn cải thiện rõ so với v0 trên val_b, nên lợi ích của nó không chỉ là may mắn khi chọn. Mức giảm 5 pp tỷ lệ đạt từ val sang val_b không tự nó chứng minh lạc quan do chọn, vì v0 cũng giảm 15 pp (val_b khó hơn val); dấu hiệu rõ hơn của bẫy chọn là thứ hạng không ổn định: trên val_b bản được chọn không còn đứng đầu (c5_locked_v1 cao hơn). Ứng viên c5 (lesson v1 đã khóa) cho c = 8 trên val nhưng c = 0 trên val_b, cho thấy với 20–40 bài, số bài bị làm hỏng dao động mạnh giữa hai tập. Các ứng viên được thiết kế sau khi đã thấy kết quả val của core, nên điểm val của chúng bị lạc quan; chỉ kết quả val_b mới là bằng chứng độc lập. c5 đo riêng ra đúng như lượt đo theo cặp của core (26/40, b = 14, c = 8), xác nhận phép đo tái lập. Ứng viên S2 không được khóa hay release; `ACTIVE` vẫn là v0.

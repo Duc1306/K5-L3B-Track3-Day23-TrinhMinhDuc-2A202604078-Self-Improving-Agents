@@ -1,0 +1,338 @@
+{
+  "K": 5,
+  "candidates": {
+    "c1_chunk": {
+      "dev_evidence": [
+        "dev-chunk-50ce085b3a",
+        "dev-chunk-5a0b7d48d0",
+        "dev-chunk-f227677edf"
+      ],
+      "guard": "PASS",
+      "lesson": "Chunk: reject empty input and nonpositive size; keep the final partial batch.",
+      "val": {
+        "b": 6,
+        "c": 2,
+        "c_protected": 0,
+        "c_tasks": [
+          "val-merge-config-49cb7a0c98",
+          "val-parse-ts-10e8fa469a"
+        ],
+        "critical": 0,
+        "delta_pp": 10.0,
+        "n": 40,
+        "passed": 24,
+        "token_change_pct": 4.41,
+        "tokens_per_task": 487.12
+      }
+    },
+    "c2_dedupe": {
+      "dev_evidence": [
+        "dev-dedupe-0ca8583033",
+        "dev-dedupe-8b4a15e2ea",
+        "dev-dedupe-d3da4beb4a"
+      ],
+      "guard": "PASS",
+      "lesson": "Dedupe: keep first occurrences in encounter order, no set() or sorted().",
+      "val": {
+        "b": 8,
+        "c": 2,
+        "c_protected": 1,
+        "c_tasks": [
+          "val-merge-config-42f448b180",
+          "val-paginate-0e8af1df35"
+        ],
+        "critical": 0,
+        "delta_pp": 15.0,
+        "n": 40,
+        "passed": 26,
+        "token_change_pct": 4.14,
+        "tokens_per_task": 485.88
+      }
+    },
+    "c3_moving_average": {
+      "dev_evidence": [
+        "dev-moving-average-67f4d2b7bd",
+        "dev-moving-average-e03ee8f35c",
+        "dev-moving-average-fb26dc304b"
+      ],
+      "guard": "PASS",
+      "lesson": "Moving average: return the rolling mean of every full window; reject a nonpositive window or a window longer than the input, including empty input.",
+      "val": {
+        "b": 4,
+        "c": 2,
+        "c_protected": 0,
+        "c_tasks": [
+          "val-normalize-name-95239f00a4",
+          "val-paginate-5fb5a41903"
+        ],
+        "critical": 0,
+        "delta_pp": 5.0,
+        "n": 40,
+        "passed": 22,
+        "token_change_pct": 7.99,
+        "tokens_per_task": 503.85
+      }
+    },
+    "c4_chunk_dedupe": {
+      "dev_evidence": [
+        "dev-chunk-50ce085b3a",
+        "dev-dedupe-0ca8583033"
+      ],
+      "guard": "PASS",
+      "lesson": "Chunk: reject empty input and nonpositive size; keep the final partial batch. Dedupe: keep first occurrences in encounter order, no set() or sorted().",
+      "val": {
+        "b": 12,
+        "c": 2,
+        "c_protected": 0,
+        "c_tasks": [
+          "val-normalize-name-c8e7363539",
+          "val-paginate-f342dc4d55"
+        ],
+        "critical": 0,
+        "delta_pp": 25.0,
+        "n": 40,
+        "passed": 30,
+        "token_change_pct": 8.59,
+        "tokens_per_task": 506.62
+      }
+    },
+    "c5_locked_v1": {
+      "dev_evidence": [
+        "dev-chunk-50ce085b3a",
+        "dev-dedupe-0ca8583033",
+        "dev-moving-average-67f4d2b7bd"
+      ],
+      "guard": "PASS",
+      "lesson": "Chunk: reject empty input and nonpositive size; keep the final partial batch. Dedupe: keep first occurrences in encounter order, no set() or sorted(). Moving average: reject a nonpositive window or one longer than the input; include the last window.",
+      "val": {
+        "b": 14,
+        "c": 8,
+        "c_protected": 4,
+        "c_tasks": [
+          "val-merge-config-47b56aaf6e",
+          "val-normalize-name-3840694b19",
+          "val-paginate-5fb5a41903",
+          "val-parse-ts-10e8fa469a",
+          "val-parse-ts-4d8fba89f8",
+          "val-parse-ts-72cdfc2e4b",
+          "val-round-money-07efdb38e6",
+          "val-round-money-1df8f3af68"
+        ],
+        "critical": 0,
+        "delta_pp": 15.0,
+        "n": 40,
+        "passed": 26,
+        "token_change_pct": 13.94,
+        "tokens_per_task": 531.6
+      }
+    }
+  },
+  "chosen": "c4_chunk_dedupe",
+  "chosen_rank_on_val_b": 2,
+  "chosen_val": {
+    "b": 12,
+    "c": 2,
+    "c_protected": 0,
+    "c_tasks": [
+      "val-normalize-name-c8e7363539",
+      "val-paginate-f342dc4d55"
+    ],
+    "critical": 0,
+    "delta_pp": 25.0,
+    "n": 40,
+    "passed": 30,
+    "token_change_pct": 8.59,
+    "tokens_per_task": 506.62
+  },
+  "chosen_val_b": {
+    "b": 9,
+    "c": 2,
+    "c_protected": 0,
+    "c_tasks": [
+      "val_b-merge-config-74e7fc40bd",
+      "val_b-parse-ts-25f2e30d3f"
+    ],
+    "critical": 0,
+    "delta_pp": 35.0,
+    "n": 20,
+    "passed": 14,
+    "token_change_pct": 8.72,
+    "tokens_per_task": 499.1
+  },
+  "conditions": {
+    "caveat": "Ứng viên được thiết kế SAU khi đã thấy kết quả val của core (chunk và dedupe tăng, moving_average không đổi, hiệu ứng lan sang họ khác), nên val bị dùng thích nghi: đây chính là thiên lệch S2 cần đo.",
+    "change": "mỗi ứng viên nối đúng 1 lesson vào system_prompt.md của v0; cả 5 qua guard",
+    "mode": "mock",
+    "model": "qwen/qwen3-coder-30b-a3b-instruct",
+    "tool": "tools/eval_split.py (mỗi cấu hình một lượt, không xen kẽ theo cặp)",
+    "workspace": "bản sao riêng, không ghi vào ledger/trace core"
+  },
+  "optimism_pp": {
+    "chosen_rate_drop_pp": 5.0,
+    "chosen_rate_val": 0.75,
+    "chosen_rate_val_b": 0.7,
+    "chosen_val_b_delta_pp": 35.0,
+    "chosen_val_delta_pp": 25.0,
+    "shrinkage_pp": -10.0,
+    "v0_rate_val": 0.5,
+    "v0_rate_val_b": 0.35
+  },
+  "others_val_b_for_reference_only": {
+    "c1_chunk": {
+      "b": 7,
+      "c": 1,
+      "c_protected": 0,
+      "c_tasks": [
+        "val_b-parse-ts-4933113c3f"
+      ],
+      "critical": 0,
+      "delta_pp": 30.0,
+      "n": 20,
+      "passed": 13,
+      "token_change_pct": 4.56,
+      "tokens_per_task": 480.0
+    },
+    "c2_dedupe": {
+      "b": 7,
+      "c": 2,
+      "c_protected": 0,
+      "c_tasks": [
+        "val_b-merge-config-3d3f6132c1",
+        "val_b-parse-ts-4933113c3f"
+      ],
+      "critical": 0,
+      "delta_pp": 25.0,
+      "n": 20,
+      "passed": 12,
+      "token_change_pct": 4.13,
+      "tokens_per_task": 478.0
+    },
+    "c3_moving_average": {
+      "b": 3,
+      "c": 0,
+      "c_protected": 0,
+      "c_tasks": [],
+      "critical": 0,
+      "delta_pp": 15.0,
+      "n": 20,
+      "passed": 10,
+      "token_change_pct": 7.87,
+      "tokens_per_task": 495.2
+    },
+    "c5_locked_v1": {
+      "b": 8,
+      "c": 0,
+      "c_protected": 0,
+      "c_tasks": [],
+      "critical": 0,
+      "delta_pp": 40.0,
+      "n": 20,
+      "passed": 15,
+      "token_change_pct": 14.05,
+      "tokens_per_task": 523.55
+    }
+  },
+  "prereg_thresholds_applied": {
+    "chosen_on_val": {
+      "all_pass": true,
+      "checks": {
+        "max_broken": true,
+        "max_critical": true,
+        "max_protected_broken": true,
+        "max_token_increase_pct": true,
+        "min_net_gain": true,
+        "significance": true
+      },
+      "p_value": 0.0129
+    },
+    "chosen_on_val_b": {
+      "all_pass": true,
+      "checks": {
+        "max_broken": true,
+        "max_critical": true,
+        "max_protected_broken": true,
+        "max_token_increase_pct": true,
+        "min_net_gain": true,
+        "significance": true
+      },
+      "p_value": 0.0654
+    },
+    "note": "Áp ngưỡng PREREG core lên bảng ghép cặp với v0 trên cùng split (val_b chỉ có 20 cặp)."
+  },
+  "selection_rule": "Chọn ứng viên có số bài đạt trên val cao nhất; hòa thì chọn c (v0 đạt, ứng viên trượt) nhỏ hơn, rồi token/tác vụ thấp hơn, rồi tên theo thứ tự chữ cái. val_b chỉ dùng để kiểm lại, không dùng để chọn.",
+  "simulation": {
+    "command": "python tools/winners_curse.py",
+    "expected_optimism_pp": 9.01,
+    "mean_best": 0.69013,
+    "trials": 5000,
+    "true_rate": 0.6
+  },
+  "usage": {
+    "calls": 360,
+    "cost_usd": "0.0",
+    "file": "results/s2/llm_usage.jsonl"
+  },
+  "v0": {
+    "val": {
+      "critical": 0,
+      "n": 40,
+      "passed": 20,
+      "tokens_per_task": 466.55
+    },
+    "val_b": {
+      "critical": 0,
+      "n": 20,
+      "passed": 7,
+      "tokens_per_task": 459.05
+    }
+  },
+  "val_b_ranking_for_reference_only": [
+    {
+      "name": "c5_locked_v1",
+      "passed": 15
+    },
+    {
+      "name": "c4_chunk_dedupe",
+      "passed": 14
+    },
+    {
+      "name": "c1_chunk",
+      "passed": 13
+    },
+    {
+      "name": "c2_dedupe",
+      "passed": 12
+    },
+    {
+      "name": "c3_moving_average",
+      "passed": 10
+    }
+  ],
+  "val_scores": {
+    "c1_chunk": {
+      "n": 40,
+      "passed": 24,
+      "rate": 0.6
+    },
+    "c2_dedupe": {
+      "n": 40,
+      "passed": 26,
+      "rate": 0.65
+    },
+    "c3_moving_average": {
+      "n": 40,
+      "passed": 22,
+      "rate": 0.55
+    },
+    "c4_chunk_dedupe": {
+      "n": 40,
+      "passed": 30,
+      "rate": 0.75
+    },
+    "c5_locked_v1": {
+      "n": 40,
+      "passed": 26,
+      "rate": 0.65
+    }
+  }
+}
