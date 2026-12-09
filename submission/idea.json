@@ -1,8 +1,12 @@
 {
-  "target_cluster": "_(điền)_",
-  "hypothesis": "_(điền)_",
-  "lesson": "_(điền)_",
-  "evidence_task_ids": [],
-  "predicted_delta_pp": null,
-  "predicted_token_change_pct": null
+  "evidence_task_ids": [
+    "dev-chunk-50ce085b3a",
+    "dev-chunk-5a0b7d48d0",
+    "dev-chunk-f227677edf"
+  ],
+  "hypothesis": "Prompt v0 có câu hợp đồng riêng cho paginate, parse_ts, round_money, normalize_name, merge_config nhưng không có cho chunk, dedupe, moving_average; trên dev, đúng ba họ này trượt toàn bộ (9/9) dù qua test công khai. Agent chỉ sửa ca được báo mà bỏ yêu cầu biên ghi trong issue: chunk cần từ chối input rỗng và size không dương, giữ lô cuối (dev-chunk-*); dedupe cần giữ thứ tự xuất hiện và nhận phần tử list (dev-dedupe-*); moving_average cần kiểm biên window (dev-moving-average-*). Mỗi câu ghi rõ họ áp dụng, vì paginate lại yêu cầu input rỗng trả danh sách rỗng.",
+  "lesson": "Chunk: reject empty input and nonpositive size; keep the final partial batch. Dedupe: keep first occurrences in encounter order, no set() or sorted(). Moving average: reject a nonpositive window or one longer than the input; include the last window.",
+  "predicted_delta_pp": 15,
+  "predicted_token_change_pct": 16,
+  "target_cluster": "chunk:edge_empty"
 }
